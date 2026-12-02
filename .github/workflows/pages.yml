@@ -1,0 +1,51 @@
+# Publishes the website to GitHub Pages.
+# Only the public files listed below are deployed; documentation and tools
+# stay in the repository but are not served.
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble public files
+        run: |
+          set -euo pipefail
+          mkdir _site
+          cp index.html 404.html CNAME robots.txt sitemap.xml site.webmanifest \
+             favicon.svg favicon-32.png apple-touch-icon.png icon-192.png icon-512.png \
+             _site/
+          cp -R assets _site/assets
+          touch _site/.nojekyll
+          find _site -type f | sort
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
